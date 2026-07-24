@@ -2,17 +2,18 @@ from pdf_export import export_to_pdf
 import os
 import streamlit as st
 
+from dotenv import load_dotenv
 from utils import process_pdf
 
-from langchain_community.vectorstores import FAISS
+from langchain_groq import ChatGroq
 from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_community.llms import Ollama
+from langchain_community.vectorstores import FAISS
 
 from langchain.chains import create_retrieval_chain
 from langchain.chains.combine_documents import create_stuff_documents_chain
 from langchain_core.prompts import ChatPromptTemplate
 
-# ---------------- PAGE ---------------- #
+load_dotenv()
 
 st.set_page_config(
     page_title="AI Book Reader",
@@ -23,75 +24,37 @@ st.set_page_config(
 st.title("📚 AI Book Reader")
 st.write("Upload a PDF and ask questions about it.")
 
-# ---------------- SIDEBAR ---------------- #
-
-with st.sidebar:
-
-    st.header("📄 Upload PDF")
-
-    uploaded_file = st.file_uploader(
-        "Choose a PDF",
-        type=["pdf"]
-    )
-
-    st.markdown("---")
-
-    if st.button("🗑 Clear Chat"):
-        st.session_state.messages = []
-        st.rerun()
-
-    st.markdown("---")
-
-    st.write("### About")
-
-    st.write("""
-AI Book Reader
-
-Powered by
-
-• Ollama
-• LangChain
-• FAISS
-• Streamlit
-""")
-
-# ---------------- NO PDF ---------------- #
-
-if uploaded_file is None:
-
-    st.info("👈 Upload a PDF to begin.")
-
+if not os.getenv("GROQ_API_KEY"):
+    st.error("Please add GROQ_API_KEY to your .env file.")
     st.stop()
 
-# ---------------- SAVE PDF ---------------- #
+uploaded_file = st.file_uploader(
+    "Choose a PDF",
+    type=["pdf"]
+)
+
+if uploaded_file is None:
+    st.info("Upload a PDF to continue.")
+    st.stop()
 
 with open("uploaded_book.pdf", "wb") as f:
     f.write(uploaded_file.getbuffer())
-
-# ---------------- PROCESS PDF ---------------- #
-
-# Process only when a new PDF is uploaded
 
 if (
     "current_file" not in st.session_state
     or st.session_state.current_file != uploaded_file.name
 ):
 
-    with st.spinner("📚 Reading and indexing your book..."):
-
+    with st.spinner("Processing PDF..."):
         process_pdf("uploaded_book.pdf")
 
     st.session_state.current_file = uploaded_file.name
 
 st.success("✅ PDF Ready!")
 
-# ---------------- LOAD EMBEDDINGS ---------------- #
-
 embeddings = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
-
-# ---------------- LOAD VECTORSTORE ---------------- #
 
 vectorstore = FAISS.load_local(
     "faiss_index",
@@ -103,19 +66,10 @@ retriever = vectorstore.as_retriever(
     search_kwargs={"k": 3}
 )
 
-# ---------------- METRICS ---------------- #
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.metric("Chunks", len(vectorstore.docstore._dict))
-
-with col2:
-    st.metric("Model", "gone-bot")
-
-# ---------------- LLM ---------------- #
-
-llm = Ollama(model="gone-bot")
+llm = ChatGroq(
+    model="llama-3.1-8b-instant",
+    temperature=0
+)
 
 system_prompt = """
 You are an AI Book Reader.
@@ -145,17 +99,12 @@ rag_chain = create_retrieval_chain(
     question_answer_chain
 )
 
-# ---------------- CHAT HISTORY ---------------- #
-
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 for message in st.session_state.messages:
-
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
-
-# ---------------- CHAT ---------------- #
 
 question = st.chat_input("Ask a question about your PDF...")
 
@@ -173,7 +122,7 @@ if question:
 
     with st.chat_message("assistant"):
 
-        with st.spinner("📚 Searching the book..."):
+        with st.spinner("Searching..."):
 
             response = rag_chain.invoke(
                 {
@@ -193,7 +142,7 @@ if question:
 
                 page = doc.metadata.get("page", 0)
 
-                with st.expander(f"Page {page+1}"):
+                with st.expander(f"Page {page + 1}"):
 
                     st.write(doc.page_content)
 
@@ -203,8 +152,7 @@ if question:
             "content": answer
         }
     )
-
-# ---------------- SUMMARY ---------------- #
+    # ---------------- SUMMARY ---------------- #
 
 st.divider()
 
@@ -232,21 +180,23 @@ Keep it under 500 words.
         st.subheader("📖 Book Summary")
 
         st.write(response["answer"])
+
         export_to_pdf(
-    "Book Summary",
-    response["answer"],
-    "summary.pdf"
-)
+            "Book Summary",
+            response["answer"],
+            "summary.pdf"
+        )
 
-with open("summary.pdf", "rb") as pdf:
-    st.download_button(
-        "📄 Download Summary PDF",
-        pdf,
-        file_name="summary.pdf",
-        mime="application/pdf"
-    )
+        with open("summary.pdf", "rb") as pdf:
+            st.download_button(
+                "📄 Download Summary PDF",
+                pdf,
+                file_name="summary.pdf",
+                mime="application/pdf"
+            )
+            # ---------------- QUIZ ---------------- #
 
-# ---------------- QUIZ ---------------- #
+st.divider()
 
 if st.button("🎯 Generate Quiz"):
 
@@ -261,9 +211,9 @@ Generate:
 
 1. Five Multiple Choice Questions
 
-2. Four options each
+2. Four options for each question
 
-3. Show answers at the end.
+3. Show the correct answers at the end.
 """
             }
         )
@@ -271,21 +221,7 @@ Generate:
         st.subheader("🎯 AI Quiz")
 
         st.write(response["answer"])
-# ---------------- DOWNLOAD CHAT ---------------- #
-
-chat_text = ""
-        
-
-for message in st.session_state.messages:
-    chat_text += f"{message['role']}:\n{message['content']}\n\n"
-
-st.download_button(
-    "📥 Download Chat",
-    chat_text,
-    file_name="chat_history.txt",
-    mime="text/plain"
-)
-# ---------------- FLASHCARDS ---------------- #
+        # ---------------- FLASHCARDS ---------------- #
 
 st.divider()
 
@@ -341,4 +277,18 @@ Requirements:
         st.subheader("📝 Study Notes")
 
         st.write(response["answer"])
-        
+        # ---------------- DOWNLOAD CHAT ---------------- #
+
+st.divider()
+
+chat_text = ""
+
+for message in st.session_state.messages:
+    chat_text += f"{message['role']}:\n{message['content']}\n\n"
+
+st.download_button(
+    "📥 Download Chat",
+    chat_text,
+    file_name="chat_history.txt",
+    mime="text/plain"
+)
