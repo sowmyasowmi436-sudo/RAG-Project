@@ -1,4 +1,8 @@
 # 📚 AI Book Reader (RAG Chatbot)
+![Python](https://img.shields.io/badge/Python-3.10-blue)
+![LangChain](https://img.shields.io/badge/LangChain-RAG-green)
+![Streamlit](https://img.shields.io/badge/Streamlit-App-red)
+![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-black)
 
 An AI-powered Book Reader built using **LangChain**, **FAISS**, **Ollama**, and **Streamlit**.
 
@@ -36,6 +40,14 @@ Users can upload any PDF and:
 - HuggingFace Embeddings
 
 ---
+## How It Works
+
+1. User uploads a PDF document
+2. PDF text is extracted and split into chunks
+3. HuggingFace embeddings convert text into vectors
+4. FAISS stores and retrieves relevant information
+5. Ollama LLM generates answers using retrieved context
+6. Streamlit provides the interactive UI
 
 ## Installation
 
@@ -71,6 +83,16 @@ rag-project/
 ```
 
 ---
+## Demo
+
+The AI Book Reader allows users to interact with any uploaded PDF using a local AI model.
+
+Users can:
+- Upload books or documents
+- Ask questions based on the PDF
+- Generate summaries and quizzes
+- Create revision flashcards
+- View relevant source pages
 
 ## Future Improvements
 
@@ -112,10 +134,9 @@ rag-project/
 
 ---
 
-### 📚 AI home
-
-![home](screenshots/home.png)
 
 ## Author
 
-Sowmi
+**Sowmi**
+
+AI & Data Science Enthusiast | Python Developer
