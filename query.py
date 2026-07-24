@@ -22,7 +22,7 @@ vectorstore = FAISS.load_local(
 retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
 
 # Load Ollama Model
-llm = Ollama(model="gone-bot")  # or llama3.2 if using that model
+llm = Ollama(model="llama3.2")  # or llama3.2 if using that model
 
 # Prompt Template
 system_prompt = (

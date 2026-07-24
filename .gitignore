@@ -1,7 +1,7 @@
-venv/
+.venv/
 __pycache__/
-*.pyc
-.env
+uploaded_book.pdf
 faiss_index/
 vectorstore/
-database.db
+*.pyc
+.env

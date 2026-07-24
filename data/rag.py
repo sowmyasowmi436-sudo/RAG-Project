@@ -5,7 +5,7 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 
 
 # Load PDF
-loader = PyPDFLoader("gone book.pdf")
+loader = PyPDFLoader("data/gone book.pdf")
 documents = loader.load()
 
 # Remove first few pages (copyright pages)
