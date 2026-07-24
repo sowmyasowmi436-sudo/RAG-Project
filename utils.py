@@ -5,9 +5,12 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 
 
 def process_pdf(pdf_path):
+      from langchain_community.document_loaders import PyPDFLoader
+
 
     loader = PyPDFLoader(pdf_path)
     documents = loader.load()
+    return documents
 
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=1000,
