@@ -1,8 +1,6 @@
-from pdf_export import export_to_pdf
 import os
 import streamlit as st
 
-from dotenv import load_dotenv
 from utils import process_pdf
 
 from langchain_groq import ChatGroq
@@ -12,8 +10,6 @@ from langchain_community.vectorstores import FAISS
 from langchain.chains import create_retrieval_chain
 from langchain.chains.combine_documents import create_stuff_documents_chain
 from langchain_core.prompts import ChatPromptTemplate
-
-load_dotenv()
 
 st.set_page_config(
     page_title="AI Book Reader",
@@ -65,13 +61,13 @@ vectorstore = FAISS.load_local(
 retriever = vectorstore.as_retriever(
     search_kwargs={"k": 3}
 )
-
+st.write("Key loaded:", st.secrets["GROQ_API_KEY"][:5])
 llm = ChatGroq(
     model="llama-3.1-8b-instant",
     temperature=0,
     groq_api_key=st.secrets["GROQ_API_KEY"]
 )
-)
+
 
 system_prompt = """
 You are an AI Book Reader.
